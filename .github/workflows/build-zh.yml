@@ -1,0 +1,98 @@
+# 简体中文版云端编译：Fork 后把本文件放到 .github/workflows/build-zh.yml
+# 配合 app/src/main/res/values-zh-rCN/strings.xml 使用。
+#
+# 三个 action 均为 Node 24 世代（checkout@v5 / setup-java@v5 / upload-artifact@v6），
+# 不会再出现 Node 20 弃用警告。
+
+name: 汉化并构建 Assistive Menu Tool
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v5
+
+      # 仓库 gradle/gradle-daemon-jvm.properties 写了 toolchainVersion=21。
+      # 用 JDK 17 会触发 Gradle 去 foojay.io 下载 JDK 21，慢且容易失败，这里直接给 21。
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # app/build.gradle.kts 的 release signingConfig 会读取下面四个环境变量
+      # （作者为 CI 预留的通道）；不提供会报 "signing config with no keystore"。
+      # 每次构建生成新 keystore，签名会变，详见 README。
+      - name: 生成临时签名密钥
+        run: |
+          KS="$RUNNER_TEMP/amt-zh.jks"
+          keytool -genkeypair -v -keystore "$KS" -alias amt -keyalg RSA \
+            -keysize 2048 -validity 10000 -storepass changeit -keypass changeit \
+            -dname "CN=Assistive Menu Tool ZH"
+          echo "KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=amt" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=changeit" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=changeit" >> "$GITHUB_ENV"
+
+      - name: 接受 Android SDK 许可并补装组件
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          # compileSdk = release(36) + minorApiLevel = 1，缺的组件 AGP 会自行下载。
+          # 这一步失败不影响构建，故加 || true。
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0" > /dev/null 2>&1 || true
+
+      # 仓库的 release 已开启 isMinifyEnabled + isShrinkResources，
+      # 所以出 release 包（约 1 MB），不要编 debug（会带 ui-tooling 且不裁剪，大得多）。
+      - name: 编译中文 release APK
+        id: compile
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          ls -lh app/build/outputs/apk/release/
+
+      - name: 上传中文 APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: assistive-menu-tool-zh
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      # 兜底：release 若因 SDK/签名失败，改出 debug 包（汉化同样生效，只是体积大）
+      - name: 兜底编译 debug 包
+        if: failure() && steps.compile.outcome == 'failure'
+        run: |
+          echo "::warning::release 构建失败，改出 debug 包"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: 上传 debug 兜底包
+        if: failure() && steps.compile.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: assistive-menu-tool-zh-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      # 手动触发时顺带发到 Releases，得到免登录的公开下载直链；失败不影响上面的构件
+      - name: 发布到 Releases（可选）
+        if: github.event_name == 'workflow_dispatch' && success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="zh-$(date -u +%Y%m%d%H%M%S)"
+          gh release create "$TAG" app/build/outputs/apk/release/app-release.apk \
+            --title "简体中文版 $TAG" \
+            --notes "GitHub Actions 自动构建，含 values-zh-rCN 汉化；临时签名，请勿与 F-Droid 官方版共存。"
