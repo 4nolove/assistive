@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 想连桌面图标名也中文化，把下面这行改成「悬浮辅助菜单」即可（提 PR 时建议保留原名） -->
+    <string name="app_name">Assistive Menu Tool</string>
+    <string name="app_subtitle">悬浮辅助按钮</string>
+    <string name="notification_title">Assistive Menu Tool</string>
+    <string name="notification_text">点按即可使用快捷操作</string>
+    <string name="action_stop">停止</string>
+
+    <string name="action_home">主页</string>
+    <string name="action_back">返回</string>
+    <string name="action_recents">最近任务</string>
+    <string name="action_lock">锁屏</string>
+    <string name="action_volume_up">音量 +</string>
+    <string name="action_volume_down">音量 −</string>
+    <string name="action_screenshot">截屏</string>
+    <string name="action_notifications">通知</string>
+    <string name="action_quick_settings">快捷设置</string>
+    <string name="action_open_app">设置</string>
+
+    <string name="permission_overlay">显示在其他应用上层</string>
+    <string name="permission_accessibility">无障碍服务</string>
+    <string name="action_activate">启用</string>
+    <string name="status_permissions_required">需要授权</string>
+    <string name="status_active">已启用</string>
+    <string name="status_inactive">未启用</string>
+
+    <string name="title_settings">设置</string>
+    <string name="label_opacity">不透明度</string>
+    <string name="label_size">大小</string>
+    <string name="size_small">小</string>
+    <string name="size_medium">中</string>
+    <string name="size_large">大</string>
+    <string name="label_menu_actions">菜单动作</string>
+    <string name="error_select_at_least_one_action">请至少选择一项动作</string>
+
+    <string name="accessibility_disclosure_title">无障碍服务使用说明</string>
+    <string name="accessibility_disclosure_message">Assistive Menu Tool 仅在通过悬浮按钮执行全局系统操作（主页、返回、最近任务、锁屏、截屏、通知）时使用 AccessibilityService API。\n\n• 本应用不会监视您的屏幕。\n• 本应用不会代您读取或输入信息。\n• 本应用不会收集或分享任何个人或敏感数据。</string>
+    <string name="action_agree_and_continue">同意并继续</string>
+    <string name="action_cancel">取消</string>
+
+    <string name="accessibility_service_description">允许 Assistive Menu Tool 执行返回、主页、最近任务和锁屏等操作</string>
+</resources>
